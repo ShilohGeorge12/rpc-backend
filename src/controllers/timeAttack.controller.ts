@@ -1,6 +1,7 @@
 import { NextFunction, Response } from 'express';
 
 import { AppError } from '../middleware/errorHandler';
+import { getIdentity } from '../middleware/identity';
 import { TimeAttackResult } from '../models/TimeAttack.model';
 import { AuthRequest } from '../types';
 
@@ -8,17 +9,8 @@ class TimeAttackController {
 	// Submit a completed time attack run
 	async submit(req: AuthRequest, res: Response, next: NextFunction) {
 		try {
-			const userId = req.userId || (req.headers['x-session-id'] as string);
+			const userId = getIdentity(req);
 			const { score, totalRounds, avgReactionTime, reactionTimes, bonusPoints } = req.body;
-
-			if (score === undefined || totalRounds === undefined || avgReactionTime === undefined) {
-				throw new AppError('Missing required fields: score, totalRounds, avgReactionTime', 400);
-			}
-
-			// Server-side validation: prevent impossibly fast times
-			if (avgReactionTime < 100) {
-				throw new AppError('Reaction time too fast — suspicious activity', 400);
-			}
 
 			const result = new TimeAttackResult({
 				userId,
@@ -33,8 +25,7 @@ class TimeAttackController {
 			await result.save();
 			res.status(201).json({ success: true, data: result });
 		} catch (error) {
-			if (error instanceof AppError) next(error);
-			else next(new AppError('Failed to submit time attack result', 500));
+			next(AppError.from(error, 'Failed to submit time attack result', 500));
 		}
 	}
 
@@ -50,21 +41,21 @@ class TimeAttackController {
 
 			res.json({ success: true, data: leaderboard });
 		} catch (error) {
-			next(new AppError('Failed to fetch leaderboard', 500));
+			next(AppError.from(error, 'Failed to fetch leaderboard', 500));
 		}
 	}
 
 	// Get user's personal best
 	async getPersonalBest(req: AuthRequest, res: Response, next: NextFunction) {
 		try {
-			const userId = req.userId || (req.headers['x-session-id'] as string);
+			const userId = getIdentity(req);
 			const best = await TimeAttackResult.findOne({ userId })
 				.sort({ score: -1 })
 				.select('score totalRounds avgReactionTime bonusPoints completedAt');
 
 			res.json({ success: true, data: best || null });
 		} catch (error) {
-			next(new AppError('Failed to fetch personal best', 500));
+			next(AppError.from(error, 'Failed to fetch personal best', 500));
 		}
 	}
 }

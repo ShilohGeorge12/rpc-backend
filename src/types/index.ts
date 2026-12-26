@@ -151,4 +151,11 @@ export interface IMultiplayerRoom {
 	guestMove: string | null;
 	status: RoomStatus;
 	createdAt: Date;
+	// Stable per-player tokens so a dropped player can rejoin after reconnecting.
+	hostToken: string;
+	guestToken: string | null;
+	hostConnected: boolean;
+	guestConnected: boolean;
 }
+
+export type PlayerRole = 'host' | 'guest';

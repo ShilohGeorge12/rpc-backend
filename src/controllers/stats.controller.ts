@@ -1,13 +1,14 @@
-import { NextFunction, Request, Response } from 'express';
+import { NextFunction, Response } from 'express';
 
 import { AppError } from '../middleware/errorHandler';
+import { getIdentity } from '../middleware/identity';
 import { statsService } from '../services/stats.service';
-import { ApiResponse } from '../types';
+import { ApiResponse, AuthRequest } from '../types';
 
 export class StatsController {
-	async getStats(req: Request, res: Response, next: NextFunction) {
+	async getStats(req: AuthRequest, res: Response, next: NextFunction) {
 		try {
-			const stats = await statsService.getOrCreateStats(req.sessionId);
+			const stats = await statsService.getOrCreateStats(getIdentity(req));
 
 			const response: ApiResponse = {
 				success: true,
@@ -16,28 +17,15 @@ export class StatsController {
 
 			res.json(response);
 		} catch (error) {
-			next(new AppError('Failed to fetch stats', 500));
+			next(AppError.from(error, 'Failed to fetch stats', 500));
 		}
 	}
 
-	async updateStats(req: Request, res: Response, next: NextFunction) {
+	async updateStats(req: AuthRequest, res: Response, next: NextFunction) {
 		try {
 			const { result, playerMove, pointsEarned } = req.body;
 
-			// Validation
-			if (!result || !playerMove || pointsEarned === undefined) {
-				throw new AppError('Missing required fields: result, playerMove, pointsEarned', 400);
-			}
-
-			if (!['win', 'loss', 'tie'].includes(result)) {
-				throw new AppError('Invalid result. Must be win, loss, or tie', 400);
-			}
-
-			if (!['Rock', 'Paper', 'Scissors'].includes(playerMove)) {
-				throw new AppError('Invalid playerMove. Must be Rock, Paper, or Scissors', 400);
-			}
-
-			const updatedStats = await statsService.updateStats(req.sessionId, {
+			const updatedStats = await statsService.updateStats(getIdentity(req), {
 				result,
 				playerMove,
 				pointsEarned,
@@ -50,17 +38,13 @@ export class StatsController {
 
 			res.json(response);
 		} catch (error) {
-			if (error instanceof AppError) {
-				next(error);
-			} else {
-				next(new AppError('Failed to update stats', 500));
-			}
+			next(AppError.from(error, 'Failed to update stats', 500));
 		}
 	}
 
-	async resetStats(req: Request, res: Response, next: NextFunction) {
+	async resetStats(req: AuthRequest, res: Response, next: NextFunction) {
 		try {
-			const stats = await statsService.resetStats(req.sessionId);
+			const stats = await statsService.resetStats(getIdentity(req));
 
 			const response: ApiResponse = {
 				success: true,
@@ -70,11 +54,11 @@ export class StatsController {
 
 			res.json(response);
 		} catch (error) {
-			next(new AppError('Failed to reset stats', 500));
+			next(AppError.from(error, 'Failed to reset stats', 500));
 		}
 	}
 
-	async getLeaderboard(req: Request, res: Response, next: NextFunction) {
+	async getLeaderboard(req: AuthRequest, res: Response, next: NextFunction) {
 		try {
 			const limit = parseInt(req.query.limit as string) || 10;
 			const leaderboard = await statsService.getLeaderboard(limit);
@@ -86,7 +70,7 @@ export class StatsController {
 
 			res.json(response);
 		} catch (error) {
-			next(new AppError('Failed to fetch leaderboard', 500));
+			next(AppError.from(error, 'Failed to fetch leaderboard', 500));
 		}
 	}
 }

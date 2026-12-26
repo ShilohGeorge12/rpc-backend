@@ -1,6 +1,7 @@
 import { NextFunction, Response } from 'express';
 
 import { AppError } from '../middleware/errorHandler';
+import { getIdentity } from '../middleware/identity';
 import { Achievement, ACHIEVEMENT_DEFINITIONS, UserAchievement } from '../models/Achievement.model';
 import { GameStats } from '../models/GameStats.model';
 import { AuthRequest } from '../types';
@@ -18,7 +19,7 @@ class AchievementController {
 	async getAll(req: AuthRequest, res: Response, next: NextFunction) {
 		try {
 			await this.seedAchievements();
-			const userId = req.userId || (req.headers['x-session-id'] as string);
+			const userId = getIdentity(req);
 
 			const [allAchievements, userAchievements] = await Promise.all([
 				Achievement.find(),
@@ -35,7 +36,7 @@ class AchievementController {
 
 			res.json({ success: true, data: achievements });
 		} catch (error) {
-			next(new AppError('Failed to fetch achievements', 500));
+			next(AppError.from(error, 'Failed to fetch achievements', 500));
 		}
 	}
 
@@ -43,9 +44,10 @@ class AchievementController {
 	async checkAndUnlock(req: AuthRequest, res: Response, next: NextFunction) {
 		try {
 			await this.seedAchievements();
-			const userId = req.userId || (req.headers['x-session-id'] as string);
+			const userId = getIdentity(req);
 
-			const stats = await GameStats.findOne({ userId });
+			// GameStats is keyed by the same identity, stored in its sessionId field.
+			const stats = await GameStats.findOne({ sessionId: userId });
 			if (!stats) throw new AppError('No stats found', 404);
 
 			const allAchievements = await Achievement.find();
@@ -85,20 +87,19 @@ class AchievementController {
 
 			res.json({ success: true, data: { newlyUnlocked, totalUnlocked: unlockedIds.size + newlyUnlocked.length } });
 		} catch (error) {
-			if (error instanceof AppError) next(error);
-			else next(new AppError('Failed to check achievements', 500));
+			next(AppError.from(error, 'Failed to check achievements', 500));
 		}
 	}
 
 	// Get achievement stats summary
 	async getStats(req: AuthRequest, res: Response, next: NextFunction) {
 		try {
-			const userId = req.userId || (req.headers['x-session-id'] as string);
+			const userId = getIdentity(req);
 			const allCount = await Achievement.countDocuments();
 			const unlockedCount = await UserAchievement.countDocuments({ userId });
 			res.json({ success: true, data: { total: allCount, unlocked: unlockedCount } });
 		} catch (error) {
-			next(new AppError('Failed to fetch achievement stats', 500));
+			next(AppError.from(error, 'Failed to fetch achievement stats', 500));
 		}
 	}
 }
