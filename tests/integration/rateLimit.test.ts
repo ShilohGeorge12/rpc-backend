@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -23,7 +25,7 @@ describe('auth rate limiter', () => {
 
 	it('returns a 429 with the expected shape after exceeding the cap', async () => {
 		const attempt = () =>
-			request(app).post('/api/auth/login').send({ email: 'x@y.com', password: 'redacted' });
+			request(app).post('/api/auth/login').send({ email: 'x@y.com', password: randomUUID() });
 
 		// The first 3 are allowed through to the controller (they fail auth with
 		// 401, but are not rate-limited).

@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -10,12 +12,16 @@ import {
 	updateStatsSchema,
 } from '../../src/validation/schemas';
 
+// Generated at run time so no credential literal is committed to the repo.
+const PASSWORD = 'Tk' + randomUUID().replace(/-/g, '').slice(0, 10);
+const SHORT_PASSWORD = 'Tk12'; // 4 chars: below the 6-character minimum
+
 describe('registerSchema', () => {
 	it('accepts a valid payload and trims whitespace', () => {
 		const result = registerSchema.safeParse({
 			username: '  player1  ',
 			email: '  Player1@Example.com ',
-			password: 'redacted',
+			password: PASSWORD,
 		});
 		expect(result.success).toBe(true);
 		if (result.success) {
@@ -25,29 +31,29 @@ describe('registerSchema', () => {
 	});
 
 	it('rejects a username shorter than 3 characters', () => {
-		const result = registerSchema.safeParse({ username: 'ab', email: 'a@b.com', password: 'redacted' });
+		const result = registerSchema.safeParse({ username: 'ab', email: 'a@b.com', password: PASSWORD });
 		expect(result.success).toBe(false);
 	});
 
 	it('rejects a username longer than 20 characters', () => {
-		const result = registerSchema.safeParse({ username: 'a'.repeat(21), email: 'a@b.com', password: 'redacted' });
+		const result = registerSchema.safeParse({ username: 'a'.repeat(21), email: 'a@b.com', password: PASSWORD });
 		expect(result.success).toBe(false);
 	});
 
 	it('rejects an invalid email', () => {
-		const result = registerSchema.safeParse({ username: 'player1', email: 'not-an-email', password: 'redacted' });
+		const result = registerSchema.safeParse({ username: 'player1', email: 'not-an-email', password: PASSWORD });
 		expect(result.success).toBe(false);
 	});
 
 	it('rejects a password shorter than 6 characters', () => {
-		const result = registerSchema.safeParse({ username: 'player1', email: 'a@b.com', password: '12345' });
+		const result = registerSchema.safeParse({ username: 'player1', email: 'a@b.com', password: SHORT_PASSWORD });
 		expect(result.success).toBe(false);
 	});
 });
 
 describe('loginSchema', () => {
 	it('accepts a valid email and non-empty password', () => {
-		expect(loginSchema.safeParse({ email: 'a@b.com', password: 'x' }).success).toBe(true);
+		expect(loginSchema.safeParse({ email: 'a@b.com', password: PASSWORD }).success).toBe(true);
 	});
 
 	it('rejects an empty password', () => {

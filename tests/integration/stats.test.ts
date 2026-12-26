@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
@@ -5,6 +7,8 @@ import app from '../../src/app';
 
 const SESSION_A = 'session-aaa';
 const SESSION_B = 'session-bbb';
+// Generated at run time so no credential literal is committed to the repo.
+const PASSWORD = 'Tk' + randomUUID().replace(/-/g, '').slice(0, 10);
 
 describe('POST /api/stats/update', () => {
 	it('persists and aggregates a win', async () => {
@@ -87,7 +91,7 @@ describe('GET /api/stats/leaderboard', () => {
 	it("resolves a registered player's username onto their leaderboard row", async () => {
 		const reg = await request(app)
 			.post('/api/auth/register')
-			.send({ username: 'alice', email: 'alice@example.com', password: 'redacted' });
+			.send({ username: 'alice', email: 'alice@example.com', password: PASSWORD });
 		const token = reg.body.data.token as string;
 
 		await request(app)
@@ -113,7 +117,7 @@ describe('GET /api/stats/leaderboard', () => {
 	it('prefers a chosen display name over the account username', async () => {
 		const reg = await request(app)
 			.post('/api/auth/register')
-			.send({ username: 'alice', email: 'alice@example.com', password: 'redacted' });
+			.send({ username: 'alice', email: 'alice@example.com', password: PASSWORD });
 		const token = reg.body.data.token as string;
 
 		await request(app).post('/api/stats/update').set('Authorization', `Bearer ${token}`).send({ result: 'win', playerMove: 'Rock', pointsEarned: 3 });

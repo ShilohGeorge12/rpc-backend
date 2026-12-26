@@ -1,9 +1,13 @@
+import { randomUUID } from 'node:crypto';
+
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
 import app from '../../src/app';
 
-const validUser = { username: 'alice', email: 'alice@example.com', password: 'redacted' };
+// Generated at run time so no credential literal is committed to the repo.
+const PASSWORD = 'Tk' + randomUUID().replace(/-/g, '').slice(0, 10);
+const validUser = { username: 'alice', email: 'alice@example.com', password: PASSWORD };
 
 describe('POST /api/auth/register', () => {
 	it('creates a user and returns a token (201)', async () => {
@@ -49,14 +53,14 @@ describe('POST /api/auth/login', () => {
 		await request(app).post('/api/auth/register').send(validUser);
 		const res = await request(app)
 			.post('/api/auth/login')
-			.send({ email: validUser.email, password: 'redacted' });
+			.send({ email: validUser.email, password: `${PASSWORD}x` });
 		expect(res.status).toBe(401);
 	});
 
 	it('rejects an unknown email with 401', async () => {
 		const res = await request(app)
 			.post('/api/auth/login')
-			.send({ email: 'nobody@example.com', password: 'redacted' });
+			.send({ email: 'nobody@example.com', password: PASSWORD });
 		expect(res.status).toBe(401);
 	});
 });
