@@ -27,6 +27,7 @@ export interface JwtPayload {
 // ── Game Stats ──────────────────────────────────────────
 export interface GameStatsDocument {
 	sessionId: string;
+	displayName?: string;
 	totalGames: number;
 	totalWins: number;
 	totalLosses: number;

@@ -17,6 +17,9 @@ const GameStatsSchema = new Schema<GameStatsDocument>(
 			unique: true,
 			index: true,
 		},
+		// Optional player-chosen handle shown on the leaderboard. Lets anonymous
+		// players (and logged-in players who want a custom name) set a label.
+		displayName: { type: String, trim: true, maxlength: 20, default: '' },
 		totalGames: { type: Number, default: 0 },
 		totalWins: { type: Number, default: 0 },
 		totalLosses: { type: Number, default: 0 },

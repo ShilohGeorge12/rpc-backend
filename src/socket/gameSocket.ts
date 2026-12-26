@@ -150,7 +150,7 @@ export const setupGameSocket = (io: SocketIOServer, store: RoomStore) => {
 			if (isHost) room.hostMove = move;
 			else room.guestMove = move;
 
-			// Both players have moved — resolve the round
+			// Both players have moved - resolve the round
 			if (room.hostMove && room.guestMove) {
 				const result = determineWinner(room.hostMove as Moves, room.guestMove as Moves);
 
@@ -206,7 +206,7 @@ export const setupGameSocket = (io: SocketIOServer, store: RoomStore) => {
 			io.to(room.roomId).emit('game_start', { room });
 		});
 
-		// Intentional leave — tear down immediately.
+		// Intentional leave - tear down immediately.
 		socket.on('leave_room', async () => {
 			const entry = socketToRoom.get(socket.id);
 			if (entry) {
@@ -221,7 +221,7 @@ export const setupGameSocket = (io: SocketIOServer, store: RoomStore) => {
 			}
 		});
 
-		// Unexpected disconnect — allow a grace window to reconnect.
+		// Unexpected disconnect - allow a grace window to reconnect.
 		socket.on('disconnect', () => {
 			void handleDisconnect(socket);
 			console.log(`👋 Player disconnected: ${socket.id}`);

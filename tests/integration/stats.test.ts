@@ -83,4 +83,62 @@ describe('GET /api/stats/leaderboard', () => {
 		expect(Array.isArray(res.body.data)).toBe(true);
 		expect(res.body.data[0].totalWins).toBeGreaterThanOrEqual(res.body.data[res.body.data.length - 1].totalWins);
 	});
+
+	it("resolves a registered player's username onto their leaderboard row", async () => {
+		const reg = await request(app)
+			.post('/api/auth/register')
+			.send({ username: 'alice', email: 'alice@example.com', password: 'redacted' });
+		const token = reg.body.data.token as string;
+
+		await request(app)
+			.post('/api/stats/update')
+			.set('Authorization', `Bearer ${token}`)
+			.send({ result: 'win', playerMove: 'Rock', pointsEarned: 3 });
+
+		const res = await request(app).get('/api/stats/leaderboard');
+		expect(res.status).toBe(200);
+		const row = res.body.data.find((r: { displayName?: string }) => r.displayName === 'alice');
+		expect(row).toBeTruthy();
+	});
+
+	it("shows a guest's chosen display name", async () => {
+		await request(app).patch('/api/stats/display-name').set('X-Session-Id', SESSION_A).send({ displayName: 'ShadowFox' });
+
+		const res = await request(app).get('/api/stats/leaderboard');
+		const row = res.body.data.find((r: { sessionId: string }) => r.sessionId === SESSION_A);
+		expect(row).toBeTruthy();
+		expect(row.displayName).toBe('ShadowFox');
+	});
+
+	it('prefers a chosen display name over the account username', async () => {
+		const reg = await request(app)
+			.post('/api/auth/register')
+			.send({ username: 'alice', email: 'alice@example.com', password: 'redacted' });
+		const token = reg.body.data.token as string;
+
+		await request(app).post('/api/stats/update').set('Authorization', `Bearer ${token}`).send({ result: 'win', playerMove: 'Rock', pointsEarned: 3 });
+		await request(app).patch('/api/stats/display-name').set('Authorization', `Bearer ${token}`).send({ displayName: 'NightOwl' });
+
+		const res = await request(app).get('/api/stats/leaderboard');
+		expect(res.body.data.some((r: { displayName?: string }) => r.displayName === 'NightOwl')).toBe(true);
+		expect(res.body.data.every((r: { displayName?: string }) => r.displayName !== 'alice')).toBe(true);
+	});
+});
+
+describe('PATCH /api/stats/display-name', () => {
+	it('sets a display name for the session (200)', async () => {
+		const res = await request(app).patch('/api/stats/display-name').set('X-Session-Id', SESSION_A).send({ displayName: 'ShadowFox' });
+		expect(res.status).toBe(200);
+		expect(res.body.data.displayName).toBe('ShadowFox');
+	});
+
+	it('rejects an empty display name with 400', async () => {
+		const res = await request(app).patch('/api/stats/display-name').set('X-Session-Id', SESSION_A).send({ displayName: '   ' });
+		expect(res.status).toBe(400);
+	});
+
+	it('rejects a display name longer than 20 characters with 400', async () => {
+		const res = await request(app).patch('/api/stats/display-name').set('X-Session-Id', SESSION_A).send({ displayName: 'x'.repeat(21) });
+		expect(res.status).toBe(400);
+	});
 });

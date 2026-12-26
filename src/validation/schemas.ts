@@ -48,6 +48,10 @@ export const updateStatsSchema = z
 		{ message: 'pointsEarned does not match result', path: ['pointsEarned'] }
 	);
 
+export const setDisplayNameSchema = z.object({
+	displayName: z.string().trim().min(1, 'Display name is required').max(20, 'Display name must be 20 characters or fewer'),
+});
+
 // ── Save slots ──────────────────────────────────────────
 const saveShape = {
 	saveName: z.string().trim().max(60).optional(),
@@ -86,7 +90,7 @@ export const timeAttackSubmitSchema = z
 	.object({
 		score: z.number().int(),
 		totalRounds: z.number().int().min(0).max(300),
-		avgReactionTime: z.number().min(100, 'Reaction time too fast — suspicious activity'),
+		avgReactionTime: z.number().min(100, 'Reaction time too fast - suspicious activity'),
 		reactionTimes: z.array(z.number().nonnegative()).max(300).default([]),
 		bonusPoints: z.number().int().nonnegative().default(0),
 	})

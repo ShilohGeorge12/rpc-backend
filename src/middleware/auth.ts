@@ -11,7 +11,7 @@ const resolveJwtSecret = (): string => {
 	if (process.env.NODE_ENV === 'production') {
 		throw new Error('JWT_SECRET must be set in production. Refusing to start with an insecure default.');
 	}
-	console.warn('⚠️  JWT_SECRET is not set — using an insecure development fallback. Set JWT_SECRET for anything non-local.');
+	console.warn('⚠️  JWT_SECRET is not set - using an insecure development fallback. Set JWT_SECRET for anything non-local.');
 	return 'rps-dev-secret-change-in-production';
 };
 
@@ -35,7 +35,7 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
 	}
 };
 
-// Optional auth — sets userId if token present, but doesn't block
+// Optional auth - sets userId if token present, but doesn't block
 export const optionalAuth = (req: AuthRequest, _res: Response, next: NextFunction) => {
 	const authHeader = req.headers.authorization;
 	if (authHeader && authHeader.startsWith('Bearer ')) {

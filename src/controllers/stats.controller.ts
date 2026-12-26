@@ -58,6 +58,22 @@ export class StatsController {
 		}
 	}
 
+	async setDisplayName(req: AuthRequest, res: Response, next: NextFunction) {
+		try {
+			const stats = await statsService.setDisplayName(getIdentity(req), req.body.displayName);
+
+			const response: ApiResponse = {
+				success: true,
+				data: stats,
+				message: 'Display name updated',
+			};
+
+			res.json(response);
+		} catch (error) {
+			next(AppError.from(error, 'Failed to update display name', 500));
+		}
+	}
+
 	async getLeaderboard(req: AuthRequest, res: Response, next: NextFunction) {
 		try {
 			const limit = parseInt(req.query.limit as string) || 10;
