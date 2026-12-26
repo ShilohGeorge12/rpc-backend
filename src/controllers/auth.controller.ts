@@ -10,18 +10,6 @@ class AuthController {
 		try {
 			const { username, email, password } = req.body;
 
-			if (!username || !email || !password) {
-				throw new AppError('Username, email, and password are required', 400);
-			}
-
-			if (username.length < 3 || username.length > 20) {
-				throw new AppError('Username must be 3-20 characters', 400);
-			}
-
-			if (password.length < 6) {
-				throw new AppError('Password must be at least 6 characters', 400);
-			}
-
 			// Check if user already exists
 			const existingUser = await User.findOne({ $or: [{ email }, { username }] });
 			if (existingUser) {
@@ -50,18 +38,13 @@ class AuthController {
 				},
 			});
 		} catch (error) {
-			if (error instanceof AppError) next(error);
-			else next(new AppError('Registration failed', 500));
+			next(AppError.from(error, 'Registration failed', 500));
 		}
 	}
 
 	async login(req: AuthRequest, res: Response, next: NextFunction) {
 		try {
 			const { email, password } = req.body;
-
-			if (!email || !password) {
-				throw new AppError('Email and password are required', 400);
-			}
 
 			const user = await User.findOne({ email });
 			if (!user) {
@@ -89,8 +72,7 @@ class AuthController {
 				},
 			});
 		} catch (error) {
-			if (error instanceof AppError) next(error);
-			else next(new AppError('Login failed', 500));
+			next(AppError.from(error, 'Login failed', 500));
 		}
 	}
 
@@ -112,20 +94,16 @@ class AuthController {
 				},
 			});
 		} catch (error) {
-			if (error instanceof AppError) next(error);
-			else next(new AppError('Failed to fetch profile', 500));
+			next(AppError.from(error, 'Failed to fetch profile', 500));
 		}
 	}
 
 	async updateProfile(req: AuthRequest, res: Response, next: NextFunction) {
 		try {
 			const { username, avatar } = req.body;
-			const updates: any = {};
+			const updates: Record<string, string> = {};
 
 			if (username) {
-				if (username.length < 3 || username.length > 20) {
-					throw new AppError('Username must be 3-20 characters', 400);
-				}
 				const existing = await User.findOne({ username, _id: { $ne: req.userId } });
 				if (existing) throw new AppError('Username already taken', 409);
 				updates.username = username;
@@ -146,8 +124,7 @@ class AuthController {
 				},
 			});
 		} catch (error) {
-			if (error instanceof AppError) next(error);
-			else next(new AppError('Failed to update profile', 500));
+			next(AppError.from(error, 'Failed to update profile', 500));
 		}
 	}
 }
